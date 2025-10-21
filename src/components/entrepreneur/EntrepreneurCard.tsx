@@ -19,12 +19,12 @@ export const EntrepreneurCard: React.FC<EntrepreneurCardProps> = ({
   const navigate = useNavigate();
   
   const handleViewProfile = () => {
-    navigate(`/profile/entrepreneur/${entrepreneur.id}`);
+    navigate(`/profile/entrepreneur/${entrepreneur.userId ||entrepreneur._id}`);
   };
   
   const handleMessage = (e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click
-    navigate(`/chat/${entrepreneur.id}`);
+    navigate(`/chat/${entrepreneur.userId ||entrepreneur._id}`);
   };
   
   return (
@@ -49,7 +49,7 @@ export const EntrepreneurCard: React.FC<EntrepreneurCardProps> = ({
             
             <div className="flex flex-wrap gap-2 mb-3">
               <Badge variant="primary" size="sm">{entrepreneur.industry}</Badge>
-              <Badge variant="gray" size="sm">{entrepreneur.location}</Badge>
+              <Badge variant="gray" size="sm">{entrepreneur.teamSize}</Badge>
               <Badge variant="accent" size="sm">Founded {entrepreneur.foundedYear}</Badge>
             </div>
           </div>
