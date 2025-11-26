@@ -1,44 +1,48 @@
-export type UserRole = 'entrepreneur' | 'investor';
+export type UserRole = "entrepreneur" | "investor" | "admin";
 
 export interface User {
-  id: string;
+  userId: string | undefined;
   name: string;
   email: string;
   role: UserRole;
-  avatarUrl: string;
+  avatarUrl: string | File | null;
+  location: string;
   bio: string;
   isOnline?: boolean;
-  createdAt: string;
 }
 
 export interface Entrepreneur extends User {
-  role: 'entrepreneur';
-  startupName: string;
-  pitchSummary: string;
-  fundingNeeded: string;
-  industry: string;
-  location: string;
-  foundedYear: number;
-  teamSize: number;
+  startupName: string | undefined;
+  pitchSummary: string | undefined;
+  fundingNeeded: number | undefined;
+  industry: string | undefined;
+  foundedYear: number | undefined;
+  teamSize: number | undefined;
+  revenue: string | undefined;
+  profitMargin: number | undefined;
+  growthRate: number | undefined;
+  marketOpportunity: string | undefined;
+  advantage: string | undefined;
 }
 
 export interface Investor extends User {
-  role: 'investor';
-  investmentInterests: string[];
-  investmentStage: string[];
-  portfolioCompanies: string[];
-  totalInvestments: number;
-  minimumInvestment: string;
-  maximumInvestment: string;
+  investmentInterests: string[] | undefined;
+  portfolioCompanies: string[] | undefined;
+  totalInvestments: number | undefined;
+  minimumInvestment: number | undefined;
+  maximumInvestment: number | undefined;
+  investmentCriteria: string[] | undefined;
+  successfullExits: number | undefined;
+  minTimline: number | undefined;
+  maxTimline: number | undefined;
 }
 
 export interface Message {
-  id: string;
-  senderId: string;
-  receiverId: string;
+  sender: string;
+  receiver: string;
   content: string;
-  timestamp: string;
   isRead: boolean;
+  time: Date;
 }
 
 export interface ChatConversation {
@@ -49,12 +53,11 @@ export interface ChatConversation {
 }
 
 export interface CollaborationRequest {
-  id: string;
-  investorId: string;
-  entrepreneurId: string;
+  inves_id: string;
+  enter_id: string;
   message: string;
-  status: 'pending' | 'accepted' | 'rejected';
-  createdAt: string;
+  requestStatus: "pending" | "accepted" | "rejected";
+  time: Date;
 }
 
 export interface Document {
@@ -70,12 +73,23 @@ export interface Document {
 
 export interface AuthContextType {
   user: User | null;
+  userData: User | null;
   login: (email: string, password: string, role: UserRole) => Promise<void>;
-  register: (name: string, email: string, password: string, role: UserRole) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    role: UserRole
+  ) => Promise<string | null>;
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
   updateProfile: (userId: string, updates: Partial<User>) => Promise<void>;
+  loginWithOauth: (userToken: string, role: UserRole) => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
+}
+
+export interface Socketcontext {
+  socket: string | null;
 }
