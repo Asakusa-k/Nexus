@@ -1,6 +1,7 @@
-import React from 'react';
+
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { PaymentProvider } from './context/PaymentContext';
 
 // Layouts
 import { DashboardLayout } from './components/layout/DashboardLayout';
@@ -23,6 +24,7 @@ import { EntrepreneursPage } from './pages/entrepreneurs/EntrepreneursPage';
 import { MessagesPage } from './pages/messages/MessagesPage';
 import { NotificationsPage } from './pages/notifications/NotificationsPage';
 import { DocumentsPage } from './pages/documents/DocumentsPage';
+import { DocumentChamberPage } from './pages/documents/DocumentChamberPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import { HelpPage } from './pages/help/HelpPage';
 import { DealsPage } from './pages/deals/DealsPage';
@@ -30,10 +32,20 @@ import { DealsPage } from './pages/deals/DealsPage';
 // Chat Pages
 import { ChatPage } from './pages/chat/ChatPage';
 
+// Calendar Pages
+import { CalendarPage } from './pages/calendar/CalendarPage';
+
+// Video Pages
+import { VideoCallPage } from './pages/video/VideoCallPage';
+
+// Payment Pages
+import { PaymentPage } from './pages/payment/PaymentPage';
+
 function App() {
   return (
     <AuthProvider>
-      <Router>
+      <PaymentProvider>
+        <Router>
         <Routes>
           {/* Authentication Routes */}
           <Route path="/login" element={<LoginPage />} />
@@ -70,6 +82,8 @@ function App() {
           
           <Route path="/documents" element={<DashboardLayout />}>
             <Route index element={<DocumentsPage />} />
+            <Route path="chamber" element={<DocumentChamberPage />} />
+            <Route path="chamber/:documentId" element={<DocumentChamberPage />} />
           </Route>
           
           <Route path="/settings" element={<DashboardLayout />}>
@@ -90,6 +104,22 @@ function App() {
             <Route path=":userId" element={<ChatPage />} />
           </Route>
           
+          {/* Calendar Routes */}
+          <Route path="/calendar" element={<DashboardLayout />}>
+            <Route index element={<CalendarPage />} />
+          </Route>
+          
+          {/* Video Call Routes */}
+          <Route path="/video-call" element={<DashboardLayout />}>
+            <Route index element={<VideoCallPage />} />
+            <Route path=":userId" element={<VideoCallPage />} />
+          </Route>
+          
+          {/* Payment Routes */}
+          <Route path="/payment" element={<DashboardLayout />}>
+            <Route index element={<PaymentPage />} />
+          </Route>
+          
           {/* Redirect root to login */}
           <Route path="/" element={<Navigate to="/login" replace />} />
           
@@ -97,6 +127,7 @@ function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </Router>
+      </PaymentProvider>
     </AuthProvider>
   );
 }

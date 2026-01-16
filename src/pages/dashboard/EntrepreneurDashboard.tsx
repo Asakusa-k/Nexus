@@ -1,26 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Users, Bell, Calendar, TrendingUp, AlertCircle, PlusCircle } from 'lucide-react';
+import { Users, Bell, Calendar, TrendingUp, AlertCircle, PlusCircle, Wallet } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { RoleBadge } from '../../components/auth/RoleBadge';
 import { CollaborationRequestCard } from '../../components/collaboration/CollaborationRequestCard';
 import { InvestorCard } from '../../components/investor/InvestorCard';
 import { useAuth } from '../../context/AuthContext';
-import { CollaborationRequest } from '../../types';
+import { usePayment } from '../../context/PaymentContext';
+import { CollaborationRequest, Meeting } from '../../types';
 import { getRequestsForEntrepreneur } from '../../data/collaborationRequests';
 import { investors } from '../../data/users';
+import { getConfirmedMeetingsForUser } from '../../data/meetings';
+import { findUserById } from '../../data/users';
+import { format } from 'date-fns';
 
 export const EntrepreneurDashboard: React.FC = () => {
   const { user } = useAuth();
+  const { wallet } = usePayment();
   const [collaborationRequests, setCollaborationRequests] = useState<CollaborationRequest[]>([]);
-  const [recommendedInvestors, setRecommendedInvestors] = useState(investors.slice(0, 3));
+  const recommendedInvestors = investors.slice(0, 3);
+  const [confirmedMeetings, setConfirmedMeetings] = useState<Meeting[]>([]);
   
   useEffect(() => {
     if (user) {
       // Load collaboration requests
       const requests = getRequestsForEntrepreneur(user.id);
       setCollaborationRequests(requests);
+      
+      // Load confirmed meetings
+      const meetings = getConfirmedMeetingsForUser(user.id);
+      setConfirmedMeetings(meetings);
     }
   }, [user]);
   
@@ -40,7 +51,10 @@ export const EntrepreneurDashboard: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Welcome, {user.name}</h1>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-2xl font-bold text-gray-900">Welcome, {user.name}</h1>
+            <RoleBadge role={user.role} />
+          </div>
           <p className="text-gray-600">Here's what's happening with your startup today</p>
         </div>
         
@@ -55,6 +69,25 @@ export const EntrepreneurDashboard: React.FC = () => {
       
       {/* Summary cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="bg-gradient-to-br from-primary-500 to-primary-600 text-white border-0 shadow-lg">
+          <CardBody>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-primary-100 text-sm font-medium mb-1">Wallet Balance</p>
+                <h3 className="text-2xl font-bold">
+                  ${wallet?.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
+                </h3>
+              </div>
+              <div className="p-2 bg-white/20 rounded-full">
+                <Wallet size={24} />
+              </div>
+            </div>
+            <Link to="/payment" className="mt-3 inline-block text-xs text-primary-100 hover:text-white underline">
+              Manage Wallet →
+            </Link>
+          </CardBody>
+        </Card>
+        
         <Card className="bg-primary-50 border border-primary-100">
           <CardBody>
             <div className="flex items-center">
@@ -93,21 +126,7 @@ export const EntrepreneurDashboard: React.FC = () => {
               </div>
               <div>
                 <p className="text-sm font-medium text-accent-700">Upcoming Meetings</p>
-                <h3 className="text-xl font-semibold text-accent-900">2</h3>
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-        
-        <Card className="bg-success-50 border border-success-100">
-          <CardBody>
-            <div className="flex items-center">
-              <div className="p-3 bg-green-100 rounded-full mr-4">
-                <TrendingUp size={20} className="text-success-700" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-success-700">Profile Views</p>
-                <h3 className="text-xl font-semibold text-success-900">24</h3>
+                <h3 className="text-xl font-semibold text-accent-900">{confirmedMeetings.length}</h3>
               </div>
             </div>
           </CardBody>
@@ -147,8 +166,36 @@ export const EntrepreneurDashboard: React.FC = () => {
           </Card>
         </div>
         
-        {/* Recommended investors */}
+        {/* Recommended investors and upcoming meetings */}
         <div className="space-y-4">
+          {/* Upcoming Meetings */}
+          {confirmedMeetings.length > 0 && (
+            <Card>
+              <CardHeader className="flex justify-between items-center">
+                <h2 className="text-lg font-medium text-gray-900">Upcoming Meetings</h2>
+                <Link to="/calendar" className="text-sm font-medium text-primary-600 hover:text-primary-500">
+                  View all
+                </Link>
+              </CardHeader>
+              <CardBody className="space-y-3">
+                {confirmedMeetings.slice(0, 3).map(meeting => {
+                  const otherUser = findUserById(
+                    meeting.requesterId === user.id ? meeting.recipientId : meeting.requesterId
+                  );
+                  return (
+                    <div key={meeting.id} className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                      <h4 className="text-sm font-semibold text-gray-900 mb-1">{meeting.title}</h4>
+                      <p className="text-xs text-gray-600 mb-2">
+                        {format(new Date(meeting.date), 'MMM dd')} • {meeting.startTime} - {meeting.endTime}
+                      </p>
+                      <p className="text-xs text-gray-500">With: {otherUser?.name || 'Unknown'}</p>
+                    </div>
+                  );
+                })}
+              </CardBody>
+            </Card>
+          )}
+          
           <Card>
             <CardHeader className="flex justify-between items-center">
               <h2 className="text-lg font-medium text-gray-900">Recommended Investors</h2>
