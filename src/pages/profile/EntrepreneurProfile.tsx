@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { MessageCircle, Users, Calendar, Building2, MapPin, UserCircle, FileText, DollarSign, Send } from 'lucide-react';
 import { Avatar } from '../../components/ui/Avatar';
@@ -6,18 +6,53 @@ import { Button } from '../../components/ui/Button';
 import { Card, CardBody, CardHeader } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { useAuth } from '../../context/AuthContext';
-import { findUserById } from '../../data/users';
-import { createCollaborationRequest, getRequestsFromInvestor } from '../../data/collaborationRequests';
-import { Entrepreneur } from '../../types';
+import * as userService from '../../services/userService';
+import * as collaborationService from '../../services/collaborationService';
+import { Entrepreneur, CollaborationRequest } from '../../types';
+import toast from 'react-hot-toast';
 
 export const EntrepreneurProfile: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { user: currentUser } = useAuth();
+  const [entrepreneur, setEntrepreneur] = useState<Entrepreneur | null>(null);
+  const [requests, setRequests] = useState<CollaborationRequest[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const isInvestor = currentUser?.role === 'investor';
   
-  // Fetch entrepreneur data
-  const entrepreneur = findUserById(id || '') as Entrepreneur | null;
+  useEffect(() => {
+    const fetchEntrepreneurData = async () => {
+      if (!id) return;
+      try {
+        const [userRes, requestsRes] = await Promise.all([
+          userService.getUserById(id),
+          isInvestor ? collaborationService.getRequests() : Promise.resolve({ success: true, data: [] })
+        ]);
+        
+        if (userRes.success && userRes.data.role === 'entrepreneur') {
+          setEntrepreneur(userRes.data);
+        }
+        if (requestsRes.success) {
+          setRequests(requestsRes.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch data', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchEntrepreneurData();
+  }, [id, isInvestor]);
   
-  if (!entrepreneur || entrepreneur.role !== 'entrepreneur') {
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
+  
+  if (!entrepreneur) {
     return (
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900">Entrepreneur not found</h2>
@@ -29,25 +64,29 @@ export const EntrepreneurProfile: React.FC = () => {
     );
   }
   
-  const isCurrentUser = currentUser?.id === entrepreneur.id;
-  const isInvestor = currentUser?.role === 'investor';
+  const entrepreneurId = entrepreneur._id || entrepreneur.id;
+  const isCurrentUser = currentUser?.id === entrepreneurId;
   
   // Check if the current investor has already sent a request to this entrepreneur
   const hasRequestedCollaboration = isInvestor && id 
-    ? getRequestsFromInvestor(currentUser.id).some(req => req.entrepreneurId === id)
+    ? requests.some(req => req.entrepreneurId === id)
     : false;
   
-  const handleSendRequest = () => {
+  const handleSendRequest = async () => {
     if (isInvestor && currentUser && id) {
-      createCollaborationRequest(
-        currentUser.id,
-        id,
-        `I'm interested in learning more about ${entrepreneur.startupName} and would like to explore potential investment opportunities.`
-      );
-      
-      // In a real app, we would refresh the data or update state
-      // For this demo, we'll force a page reload
-      window.location.reload();
+      try {
+        const response = await collaborationService.createRequest({
+          entrepreneurId: id,
+          message: `I'm interested in learning more about ${entrepreneur?.startupName} and would like to explore potential investment opportunities.`
+        });
+        
+        if (response.success) {
+          toast.success('Collaboration request sent');
+          setRequests([...requests, response.data]);
+        }
+      } catch (error) {
+        toast.error('Failed to send request');
+      }
     }
   };
   
@@ -93,7 +132,7 @@ export const EntrepreneurProfile: React.FC = () => {
           <div className="mt-6 sm:mt-0 flex flex-col sm:flex-row gap-2 justify-center sm:justify-end">
             {!isCurrentUser && (
               <>
-                <Link to={`/chat/${entrepreneur.id}`}>
+                <Link to={`/chat/${entrepreneurId}`}>
                   <Button
                     variant="outline"
                     leftIcon={<MessageCircle size={18} />}
@@ -115,12 +154,14 @@ export const EntrepreneurProfile: React.FC = () => {
             )}
             
             {isCurrentUser && (
-              <Button
-                variant="outline"
-                leftIcon={<UserCircle size={18} />}
-              >
-                Edit Profile
-              </Button>
+              <Link to="/settings">
+                <Button
+                  variant="outline"
+                  leftIcon={<UserCircle size={18} />}
+                >
+                  Edit Profile
+                </Button>
+              </Link>
             )}
           </div>
         </CardBody>

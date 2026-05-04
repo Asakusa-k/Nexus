@@ -1,19 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Filter, MapPin } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Card, CardHeader, CardBody } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { InvestorCard } from '../../components/investor/InvestorCard';
-import { investors } from '../../data/users';
+import { Investor } from '../../types';
+import * as userService from '../../services/userService';
 
 export const InvestorsPage: React.FC = () => {
+  const [investors, setInvestors] = useState<Investor[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStages, setSelectedStages] = useState<string[]>([]);
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchInvestors = async () => {
+      try {
+        const response = await userService.getInvestors();
+        if (response.success) {
+          setInvestors(response.data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch investors', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchInvestors();
+  }, []);
   
   // Get unique investment stages and interests
   const allStages = Array.from(new Set(investors.flatMap(i => i.investmentStage)));
   const allInterests = Array.from(new Set(investors.flatMap(i => i.investmentInterests)));
+  const allLocations = Array.from(new Set(investors.map(i => i.location))).filter(Boolean);
   
   // Filter investors based on search and filters
   const filteredInvestors = investors.filter(investor => {
@@ -30,7 +52,10 @@ export const InvestorsPage: React.FC = () => {
     const matchesInterests = selectedInterests.length === 0 ||
       investor.investmentInterests.some(interest => selectedInterests.includes(interest));
     
-    return matchesSearch && matchesStages && matchesInterests;
+    const matchesLocation = selectedLocations.length === 0 ||
+      selectedLocations.includes(investor.location);
+    
+    return matchesSearch && matchesStages && matchesInterests && matchesLocation;
   });
   
   const toggleStage = (stage: string) => {
@@ -46,6 +71,14 @@ export const InvestorsPage: React.FC = () => {
       prev.includes(interest)
         ? prev.filter(i => i !== interest)
         : [...prev, interest]
+    );
+  };
+
+  const toggleLocation = (location: string) => {
+    setSelectedLocations(prev => 
+      prev.includes(location)
+        ? prev.filter(l => l !== location)
+        : [...prev, location]
     );
   };
   
@@ -102,18 +135,22 @@ export const InvestorsPage: React.FC = () => {
               <div>
                 <h3 className="text-sm font-medium text-gray-900 mb-2">Location</h3>
                 <div className="space-y-2">
-                  <button className="flex items-center w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-50">
-                    <MapPin size={16} className="mr-2" />
-                    San Francisco, CA
-                  </button>
-                  <button className="flex items-center w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-50">
-                    <MapPin size={16} className="mr-2" />
-                    New York, NY
-                  </button>
-                  <button className="flex items-center w-full text-left px-3 py-2 rounded-md text-sm text-gray-700 hover:bg-gray-50">
-                    <MapPin size={16} className="mr-2" />
-                    Boston, MA
-                  </button>
+                  {allLocations.length > 0 ? allLocations.map(location => (
+                    <button
+                      key={location}
+                      onClick={() => toggleLocation(location)}
+                      className={`flex items-center w-full text-left px-3 py-2 rounded-md text-sm transition-colors ${
+                        selectedLocations.includes(location)
+                          ? 'bg-primary-50 text-primary-700 font-medium'
+                          : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      <MapPin size={16} className="mr-2" />
+                      {location}
+                    </button>
+                  )) : (
+                    <p className="text-xs text-gray-500 italic px-3">No locations found</p>
+                  )}
                 </div>
               </div>
             </CardBody>
@@ -140,7 +177,12 @@ export const InvestorsPage: React.FC = () => {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {filteredInvestors.map(investor => (
+            {isLoading ? (
+              <div className="col-span-2 py-12 text-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+                <p className="text-gray-500">Finding investors...</p>
+              </div>
+            ) : filteredInvestors.map(investor => (
               <InvestorCard
                 key={investor.id}
                 investor={investor}
