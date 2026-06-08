@@ -7,10 +7,30 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies
 node_modules
+server/node_modules
+client/node_modules
+
+# Build outputs
 dist
 dist-ssr
+build
+server/dist
+client/dist
+
+# Environment files
+.env
+.env.local
+.env.*.local
 *.local
+server/.env
+server/.env.local
+server/.env.*.local
+client/.env
+client/.env.local
+client/.env.*.local
+**/.env
 
 # Editor directories and files
 .vscode/*
